@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>Tugas Mandiri - Game Tangkap Koin</title>
+
+    <script src="https://cdn.jsdelivr.net/npm/three@0.150.1/build/three.min.js"></script>
+
+    <style>
+        body {
+            margin: 0;
+            overflow: hidden;
+            font-family: Arial;
+        }
+
+        #ui {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            background: white;
+            padding: 10px;
+            border-radius: 10px;
+        }
+
+        button {
+            padding: 8px;
+            margin: 3px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div id="ui">
+        <h3>Game Tangkap Koin</h3>
+
+        <p>Nama : Sahir Alfa Rizqi</p>
+        <p>NPM : 2513025049</p>
+
+        <p>Score : <span id="score">0</span></p>
+
+        <button onclick="speed+=0.01">
+            Percepat Koin
+        </button>
+
+        <button onclick="resetGame()">
+            Reset
+        </button>
+    </div>
+
+    <script>
+
+        const scene = new THREE.Scene();
+
+        scene.background = new THREE.Color(0x87CEEB);
+
+        const camera = new THREE.PerspectiveCamera(
+            75,
+            window.innerWidth / window.innerHeight,
+            0.1,
+            1000
+        );
+
+        camera.position.z = 12;
+
+        const renderer = new THREE.WebGLRenderer();
+
+        renderer.setSize(
+            window.innerWidth,
+            window.innerHeight
+        );
+
+        document.body.appendChild(
+            renderer.domElement
+        );
+
+        let score = 0;
+        let speed = 0.03;
+
+        /* PLAYER */
+
+        const playerGeometry =
+            new THREE.BoxGeometry(2, 1, 1);
+
+        const playerMaterial =
+            new THREE.MeshBasicMaterial({
+                color: 0x0000ff
+            });
+
+        const player =
+            new THREE.Mesh(
+                playerGeometry,
+                playerMaterial
+            );
+
+        player.position.y = -4;
+
+        scene.add(player);
+
+        /* KOIN */
+
+        const coinGeometry =
+            new THREE.SphereGeometry(
+                0.5,
+                32,
+                32
+            );
+
+        const coinMaterial =
+            new THREE.MeshBasicMaterial({
+                color: 0xffff00
+            });
+
+        const coin =
+            new THREE.Mesh(
+                coinGeometry,
+                coinMaterial
+            );
+
+        coin.position.y = 5;
+
+        scene.add(coin);
+
+        /* KEYBOARD */
+
+        document.addEventListener(
+            'keydown',
+            function (e) {
+
+                if (e.key == "ArrowLeft") {
+                    player.position.x -= 0.5;
+                }
+
+                if (e.key == "ArrowRight") {
+                    player.position.x += 0.5;
+                }
+
+            }
+        );
+
+        /* CLICK */
+
+        window.addEventListener(
+            'click',
+            function () {
+
+                player.material.color.setHex(
+                    Math.random() * 0xffffff
+                );
+
+            }
+        );
+
+        function respawnCoin() {
+
+            coin.position.y = 5;
+
+            coin.position.x =
+                (Math.random() * 8) - 4;
+
+        }
+
+        function resetGame() {
+
+            score = 0;
+
+            document.getElementById(
+                "score"
+            ).innerHTML = score;
+
+            respawnCoin();
+
+        }
+
+        function animate() {
+
+            requestAnimationFrame(
+                animate
+            );
+
+            /* ROTASI */
+
+            coin.rotation.x += 0.05;
+            coin.rotation.y += 0.05;
+
+            /* TRANSLASI */
+
+            coin.position.y -= speed;
+
+            /* TABRAKAN */
+
+            if (
+                Math.abs(
+                    coin.position.x - player.position.x
+                ) < 1.3
+                &&
+                Math.abs(
+                    coin.position.y - player.position.y
+                ) < 1
+            ) {
+
+                score++;
+
+                document.getElementById(
+                    "score"
+                ).innerHTML = score;
+
+                respawnCoin();
+
+            }
+
+            /* JATUH */
+
+            if (coin.position.y < -6) {
+
+                respawnCoin();
+
+            }
+
+            renderer.render(
+                scene,
+                camera
+            );
+
+        }
+
+        animate();
+
+    </script>
+
+</body>
+
+</html>
