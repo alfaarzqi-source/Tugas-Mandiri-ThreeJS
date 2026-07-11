@@ -1,233 +1,338 @@
 <!DOCTYPE html>
-<html>
-
+<html lang="id">
 <head>
-    <title>Tugas Mandiri - Game Tangkap Koin</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Snake Durian Game</title>
 
-    <script src="https://cdn.jsdelivr.net/npm/three@0.150.1/build/three.min.js"></script>
+<style>
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+}
 
-    <style>
-        body {
-            margin: 0;
-            overflow: hidden;
-            font-family: Arial;
-        }
+body{
+    background:#2e7d32;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    height:100vh;
+    font-family:Arial,sans-serif;
+}
 
-        #ui {
-            position: absolute;
-            top: 10px;
-            left: 10px;
-            background: white;
-            padding: 10px;
-            border-radius: 10px;
-        }
+.container{
+    text-align:center;
+}
 
-        button {
-            padding: 8px;
-            margin: 3px;
-        }
-    </style>
+#score{
+    color:white;
+    font-size:28px;
+    font-weight:bold;
+    margin-bottom:10px;
+}
+
+canvas{
+    background:#8BC34A;
+    border:8px solid #1B5E20;
+    border-radius:10px;
+}
+
+button{
+    margin-top:10px;
+    padding:10px 20px;
+    border:none;
+    background:#1976D2;
+    color:white;
+    font-size:18px;
+    border-radius:8px;
+    cursor:pointer;
+}
+
+button:hover{
+    background:#1565C0;
+}
+</style>
 </head>
-
 <body>
 
-    <div id="ui">
-        <h3>Game Tangkap Koin</h3>
+<div class="container">
 
-        <p>Nama : Sahir Alfa Rizqi</p>
-        <p>NPM : 2513025049</p>
+<div id="score">🍎 Score : 0</div>
 
-        <p>Score : <span id="score">0</span></p>
+<canvas id="game" width="500" height="500"></canvas>
 
-        <button onclick="speed+=0.01">
-            Percepat Koin
-        </button>
+<br>
 
-        <button onclick="resetGame()">
-            Reset
-        </button>
-    </div>
+<button onclick="restartGame()">Restart</button>
 
-    <script>
+</div>
 
-        const scene = new THREE.Scene();
+<script>
 
-        scene.background = new THREE.Color(0x87CEEB);
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
 
-        const camera = new THREE.PerspectiveCamera(
-            75,
-            window.innerWidth / window.innerHeight,
-            0.1,
-            1000
-        );
+const tileSize = 25;
+const tileCount = 20;
 
-        camera.position.z = 12;
+let score = 0;
 
-        const renderer = new THREE.WebGLRenderer();
+const snakeHead = new Image();
+snakeHead.src = "snake-head.png";
 
-        renderer.setSize(
-            window.innerWidth,
-            window.innerHeight
-        );
+const durian = new Image();
+durian.src = "durian.png";
 
-        document.body.appendChild(
-            renderer.domElement
-        );
+let snake = [
+    {x:10,y:10}
+];
 
-        let score = 0;
-        let speed = 0.03;
+let velocityX = 1;
+let velocityY = 0;
 
-        /* PLAYER */
+let food = {
+    x:5,
+    y:5
+};
 
-        const playerGeometry =
-            new THREE.BoxGeometry(2, 1, 1);
+function randomFood(){
 
-        const playerMaterial =
-            new THREE.MeshBasicMaterial({
-                color: 0x0000ff
-            });
+    food.x = Math.floor(Math.random()*tileCount);
+    food.y = Math.floor(Math.random()*tileCount);
 
-        const player =
-            new THREE.Mesh(
-                playerGeometry,
-                playerMaterial
-            );
+}
 
-        player.position.y = -4;
+document.addEventListener("keydown", changeDirection);
 
-        scene.add(player);
+function changeDirection(e){
 
-        /* KOIN */
+    const key = e.key.toLowerCase();
 
-        const coinGeometry =
-            new THREE.SphereGeometry(
-                0.5,
-                32,
-                32
-            );
+    if((key==="w" || e.key==="ArrowUp") && velocityY!==1){
 
-        const coinMaterial =
-            new THREE.MeshBasicMaterial({
-                color: 0xffff00
-            });
+        velocityX = 0;
+        velocityY = -1;
 
-        const coin =
-            new THREE.Mesh(
-                coinGeometry,
-                coinMaterial
-            );
+    }
 
-        coin.position.y = 5;
+    if((key==="s" || e.key==="ArrowDown") && velocityY!==-1){
 
-        scene.add(coin);
+        velocityX = 0;
+        velocityY = 1;
 
-        /* KEYBOARD */
+    }
 
-        document.addEventListener(
-            'keydown',
-            function (e) {
+    if((key==="a" || e.key==="ArrowLeft") && velocityX!==1){
 
-                if (e.key == "ArrowLeft") {
-                    player.position.x -= 0.5;
-                }
+        velocityX = -1;
+        velocityY = 0;
 
-                if (e.key == "ArrowRight") {
-                    player.position.x += 0.5;
-                }
+    }
 
-            }
-        );
+    if((key==="d" || e.key==="ArrowRight") && velocityX!==-1){
 
-        /* CLICK */
+        velocityX = 1;
+        velocityY = 0;
 
-        window.addEventListener(
-            'click',
-            function () {
+    }
 
-                player.material.color.setHex(
-                    Math.random() * 0xffffff
-                );
+}
 
-            }
-        );
+function gameLoop(){
 
-        function respawnCoin() {
+    update();
 
-            coin.position.y = 5;
+    draw();
 
-            coin.position.x =
-                (Math.random() * 8) - 4;
+}
+
+function update(){
+
+    const head = {
+        x: snake[0].x + velocityX,
+        y: snake[0].y + velocityY
+    };
+
+    if(
+        head.x < 0 ||
+        head.y < 0 ||
+        head.x >= tileCount ||
+        head.y >= tileCount
+    ){
+
+        gameOver();
+        return;
+
+    }
+
+    for(let i=0;i<snake.length;i++){
+
+        if(
+            head.x === snake[i].x &&
+            head.y === snake[i].y
+        ){
+
+            gameOver();
+            return;
 
         }
 
-        function resetGame() {
+    }
 
-            score = 0;
+    snake.unshift(head);
 
-            document.getElementById(
-                "score"
-            ).innerHTML = score;
+    if(
+        head.x === food.x &&
+        head.y === food.y
+    ){
 
-            respawnCoin();
+        score++;
 
-        }
+        document.getElementById("score").innerHTML =
+        "🍎 Score : " + score;
 
-        function animate() {
+        randomFood();
 
-            requestAnimationFrame(
-                animate
-            );
+    }else{
 
-            /* ROTASI */
+        snake.pop();
 
-            coin.rotation.x += 0.05;
-            coin.rotation.y += 0.05;
+    }
 
-            /* TRANSLASI */
+}
 
-            coin.position.y -= speed;
+function draw(){
 
-            /* TABRAKAN */
+    ctx.clearRect(0,0,canvas.width,canvas.height);
 
-            if (
-                Math.abs(
-                    coin.position.x - player.position.x
-                ) < 1.3
-                &&
-                Math.abs(
-                    coin.position.y - player.position.y
-                ) < 1
-            ) {
+    // Background kotak-kotak
+    for(let x=0;x<tileCount;x++){
 
-                score++;
+        for(let y=0;y<tileCount;y++){
 
-                document.getElementById(
-                    "score"
-                ).innerHTML = score;
+            ctx.fillStyle =
+            (x+y)%2===0
+            ? "#9CCC65"
+            : "#AED581";
 
-                respawnCoin();
-
-            }
-
-            /* JATUH */
-
-            if (coin.position.y < -6) {
-
-                respawnCoin();
-
-            }
-
-            renderer.render(
-                scene,
-                camera
+            ctx.fillRect(
+                x*tileSize,
+                y*tileSize,
+                tileSize,
+                tileSize
             );
 
         }
 
-        animate();
+    }
 
-    </script>
+    // Durian
+    if(durian.complete){
+
+        ctx.drawImage(
+            durian,
+            food.x*tileSize,
+            food.y*tileSize,
+            tileSize,
+            tileSize
+        );
+
+    }
+
+    // Gambar ular
+    for(let i=snake.length-1;i>=0;i--){
+
+        // KEPALA ULAR (pakai gambar kamu)
+        if(i===0){
+
+            ctx.drawImage(
+                snakeHead,
+                snake[i].x * tileSize,
+                snake[i].y * tileSize,
+                tileSize,
+                tileSize
+            );
+
+        }
+
+        // BADAN ULAR BULAT HIJAU
+        else{
+
+            ctx.fillStyle = "#4CAF50";
+
+            ctx.beginPath();
+            ctx.arc(
+                snake[i].x * tileSize + tileSize/2,
+                snake[i].y * tileSize + tileSize/2,
+                tileSize/2 - 1,
+                0,
+                Math.PI * 2
+            );
+            ctx.fill();
+
+            // Efek mengkilap
+            ctx.fillStyle = "#81C784";
+
+            ctx.beginPath();
+            ctx.arc(
+                snake[i].x * tileSize + 8,
+                snake[i].y * tileSize + 8,
+                4,
+                0,
+                Math.PI * 2
+            );
+            ctx.fill();
+
+        }
+
+    }
+
+}
+
+function gameOver(){
+
+    clearInterval(game);
+
+    alert(
+        "Game Over!\nScore : " + score
+    );
+
+}
+
+function restartGame(){
+
+    score = 0;
+
+    document.getElementById("score").innerHTML =
+    "🍎 Score : 0";
+
+    snake = [
+        {x:10,y:10}
+    ];
+
+    velocityX = 1;
+    velocityY = 0;
+
+    randomFood();
+
+    clearInterval(game);
+
+    game = setInterval(
+        gameLoop,
+        120
+    );
+
+}
+
+randomFood();
+
+let game = setInterval(
+    gameLoop,
+    120
+);
+
+</script>
 
 </body>
-
 </html>
